@@ -1,8 +1,8 @@
-# Tieba 后端设计文档
+# ClanChan 后端设计文档
 
 > 版本：v0.7  
 > 更新日期：2026-06-02  
-> 模块：`tieba`（Go 1.26.3）
+> 模块：`clanchan`（Go 1.26.3）
 
 ---
 
@@ -17,8 +17,8 @@
 | Web 框架 | Gin             | HTTP API                                          |
 | 数据库   | MySQL 8         | 主存储                                            |
 | 缓存     | Redis 7         | 缓存、计数、会话辅助                              |
-| CLI      | Cobra           | `go run ./cmd/tieba server --config=configs/config.yaml` |
-| 配置     | YAML + 环境变量 | 生产环境敏感配置通过环境变量覆盖                  |
+| CLI      | Cobra           | `go run ./cmd/clanchan server --config=configs/config.yaml` |
+| 配置     | Viper + YAML + 环境变量 | 生产环境敏感配置通过环境变量覆盖          |
 | 日志     | `log/slog`      | 控制台文本 + 文件 JSON                            |
 | 日志轮转 | lumberjack      | 按大小/个数/天数保留文件                          |
 | ORM      | sqlx            | 轻量 SQL wrapper，手写 SQL + struct 映射          |
@@ -103,8 +103,8 @@
 
 ### 3.3 命令入口设计
 
-- **Cobra**：作为统一命令入口，保持单一二进制 `tieba`。MVP 先实现 `server` 子命令，后续可平滑增加 `migrate`、`seed`、`worker` 等运维命令。  
-- **职责边界**：Cobra 只负责命令组织、参数解析与帮助信息；配置加载、服务启动、迁移执行等逻辑仍放在 `internal/app` 或专门模块中，避免把业务逻辑写进 command handler。  
+- **Cobra**：作为统一命令入口，保持单一二进制 `clanchan`。MVP 先实现 `server` 子命令，后续可平滑增加 `migrate`、`seed`、`worker` 等运维命令。  
+- **职责边界**：Cobra 代码放在 `cmd/clanchan`，只负责命令组织、参数解析与帮助信息；配置加载、服务启动、迁移执行等逻辑仍放在 `internal/app` 或专门模块中，避免把业务逻辑写进 command handler。  
 - **DDD 完整分层**：MVP 不引入，避免样板过多；按职责分层并用文件名区分领域已足够。  
 
 ---
@@ -117,16 +117,17 @@
 | Web          | Gin                 | 路由与中间件                                            |
 | MySQL 驱动   | go-sql-driver/mysql | 配合 sqlx，DSN 由分字段拼接                             |
 | Redis        | go-redis/v9         | 客户端                                                  |
-| 配置         | YAML + 环境变量     | YAML 加载，生产敏感项通过环境变量覆盖                   |
+| 配置         | Viper + YAML + 环境变量 | Viper 统一处理默认值、YAML 文件与环境变量覆盖      |
 | 启动参数     | Cobra flags         | `--config`、`--port`（可选覆盖）                        |
+| 优雅退出/重启 | fvbock/endless     | Unix-like 平台使用 `SIGHUP` 热重启，`SIGINT`/`SIGTERM` 优雅停止；Windows 使用标准库 graceful shutdown fallback |
 | 日志         | slog                | 见第 7 章                                               |
 | 日志文件轮转 | lumberjack          | 见第 7 章                                               |
 | 鉴权         | JWT                 | access 短期 + refresh 长期；refresh 可存 Redis 便于吊销 |
 | 主键 ID      | Snowflake BIGINT    | 与表结构中的 `BIGINT PK` 保持一致；若改用 ULID，需统一改为 `CHAR(26)` |
 | 密码         | bcrypt              | 禁止明文存储                                            |
-| DB 迁移      | golang-migrate      | SQL 版本管理；可用 `make migrate` 或 Cobra `migrate` 子命令 |
+| DB 迁移      | golang-migrate      | SQL 版本管理，后续接入 `make migrate` 或 Cobra `migrate` 子命令 |
 | API 文档     | Swagger（swag）     | 可选扩展                                                |
-| 测试         | testify + httptest  | 单测与接口测试                                          |
+| 测试         | testing + httptest  | 单测与接口测试；需要断言库时再引入 testify              |
 
 ---
 
@@ -135,16 +136,17 @@
 ### 5.1 依赖方向
 
 ```
-cmd → cli → app → api/v1 → controller → service → repository → model
-                      ↘ middleware, utils
+cmd → app → api/v1 → controller → service → repository → model
+              ↘ middleware, utils, pkg
 ```
 
 ### 5.2 根目录约定
 
 | 目录          | 用途           | 说明                                           |
 | ------------- | -------------- | ---------------------------------------------- |
-| `cmd/tieba/`  | 程序入口       | 仅 `main`，调用 `internal/cli.Execute()` |
+| `cmd/clanchan/` | 程序入口     | `main`、Cobra root command、子命令        |
 | `internal/`   | 私有代码       | 外部项目无法 import（Go 强制）                 |
+| `pkg/`        | 可复用组件     | JWT、雪花 ID 等技术组件                        |
 | `configs/`    | 配置样例       | 非 `config/`，避免与 `internal/config` 混淆    |
 | `migrations/` | SQL 迁移       | golang-migrate                                 |
 | `docs/`       | 设计、API 文档 |                                                |
@@ -154,10 +156,12 @@ cmd → cli → app → api/v1 → controller → service → repository → mod
 ### 5.3 推荐目录树
 
 ```
-tieba/
+clanchan/
 ├── cmd/
-│   └── tieba/
-│       └── main.go                      # 调用 internal/cli.Execute()
+│   └── clanchan/
+│       ├── main.go                      # 进程入口
+│       ├── root.go                      # Cobra root command、全局 flags
+│       └── server.go                    # server 子命令，调用 app.Start()
 ├── configs/
 │   ├── config.example.yaml
 │   ├── config.dev.yaml                  # 本地开发
@@ -169,19 +173,18 @@ tieba/
 │   │   └── v1/
 │   │       └── routes.go                # 注册 /api/v1 路由（不写业务逻辑）
 │   ├── app/
-│   │   ├── bootstrap.go                 # 初始化基础设施、构造 Service、挂中间件、Run
-│   │   ├── config/
-│   │   │   └── config.go                # 配置结构体与 YAML 加载
-│   │   ├── initializer/
-│   │   │   ├── logger.go                # slog 双输出（multiHandler）
-│   │   │   ├── logger_multi.go          # 双路转发实现
-│   │   │   ├── mysql.go                 # MySQL 连接池初始化
-│   │   │   └── redis.go                 # Redis 客户端初始化
-│   │   └── wire.go                      # 可选：集中 NewXxxService / NewXxxController
-│   ├── cli/
-│   │   ├── root.go                      # Cobra root command、全局 flags
-│   │   ├── server.go                    # server 子命令，调用 app.Start()
-│   │   └── migrate.go                   # 可选：迁移子命令
+│   │   └── bootstrap.go                 # 初始化基础设施、构造 Service、挂中间件、Run
+│   ├── config/
+│   │   ├── config.go                    # 配置结构体、Viper 加载、环境变量覆盖
+│   │   └── runtime_config.go            # 运行期依赖承载结构
+│   ├── infra/
+│   │   ├── logger/
+│   │   │   ├── logger.go                # slog 双输出初始化
+│   │   │   └── multi.go                 # 双路转发实现
+│   │   ├── mysql/
+│   │   │   └── mysql.go                 # MySQL 连接池初始化
+│   │   └── redis/
+│   │       └── redis.go                 # Redis 客户端初始化
 │   ├── controller/                      # HTTP 层（等同 MVC 的 Controller）
 │   │   ├── dto/                          # 请求/响应结构体
 │   │   ├── auth_controller.go
@@ -209,16 +212,28 @@ tieba/
 │   │   ├── post.go
 │   │   └── reply.go
 │   ├── middleware/
-│   │   ├── auth.go
-│   │   ├── cors.go
-│   │   ├── logger.go                    # 访问日志
-│   │   ├── recovery.go
-│   │   └── request_id.go
+│   │   ├── auth/
+│   │   │   └── auth.go                  # HTTP JWT 鉴权中间件
+│   │   ├── cors/
+│   │   │   └── cors.go
+│   │   ├── logging/
+│   │   │   └── logging.go               # 访问日志
+│   │   ├── recovery/
+│   │   │   └── recovery.go
+│   │   └── requestid/
+│   │       └── request_id.go
 │   └── utils/                           # 业务级工具（非框架基础设施）
 │       ├── response.go                  # 统一 JSON 响应
 │       ├── errors.go                    # 业务错误码
 │       └── pagination.go
 ├── migrations/                          # golang-migrate SQL
+├── pkg/                                 # 可复用技术组件
+│   ├── jwt/
+│   │   ├── jwt.go                       # access/refresh token 生成、解析、刷新
+│   │   └── jwt_test.go
+│   └── snowflake/
+│       ├── snowflake.go                 # 雪花 ID 生成器
+│       └── snowflake_test.go
 ├── scripts/                             # 部署、辅助脚本
 ├── tests/                               # 集成测试（可选）
 ├── logs/                                # .gitignore
@@ -230,24 +245,27 @@ tieba/
 
 | 路径                        | 职责           | 示例                                                         |
 | --------------------------- | -------------- | ------------------------------------------------------------ |
-| `cmd/tieba/main.go`         | 进程入口       | `cli.Execute()`                                              |
-| `internal/cli/*`            | 命令入口       | Cobra root command、子命令、flags；不写业务逻辑              |
-| `internal/app/config/`      | 配置加载       | YAML 解析 + 环境变量覆盖                                     |
-| `internal/app/initializer/` | 基础设施初始化 | logger、MySQL、Redis                                         |
-| `internal/app/bootstrap.go` | 启停与组装     | 初始化基础设施 → 构造 Services → 传入 `v1.SetupRoutes(r, deps)` |
-| `internal/api/v1/routes.go` | 路由表         | `posts.POST("", deps.PostController.Create)`                 |
+| `cmd/clanchan/*`            | 命令入口       | main、Cobra root command、子命令、flags；不写业务逻辑        |
+| `internal/app/bootstrap.go` | 启停与组装     | 调用配置与基础设施初始化 → 构造 RuntimeConfig → 传入 `v1.SetupRoutes(r, runtimeConfig)` |
+| `internal/config/`          | 配置与运行上下文 | Viper 默认值、YAML 解析、环境变量覆盖、RuntimeConfig         |
+| `internal/infra/logger/`    | 日志基础设施   | slog 控制台/文件双输出、日志轮转                             |
+| `internal/infra/mysql/`     | MySQL 基础设施 | DSN 构造、sqlx 连接池初始化、Ping                            |
+| `internal/infra/redis/`     | Redis 基础设施 | go-redis 客户端初始化、连接池、Ping                          |
+| `internal/api/v1/routes.go` | 路由表         | `router.GET("/health", healthController.Check)`              |
 | `internal/controller/*`     | HTTP           | 绑定参数、调 Service、返回 `utils.JSON`                      |
 | `internal/service/*`        | 业务           | 事务、权限、调用多个 Repo                                    |
 | `internal/repository/*`     | 持久化         | SQL / Redis，不含业务规则                                    |
 | `internal/model/*`          | 表实体         | 与 MySQL 表字段对应                                          |
-| `internal/middleware/*`     | 横切           | JWT、Recovery、访问日志                                      |
+| `internal/middleware/*`     | 横切           | HTTP 鉴权、Recovery、访问日志、CORS、Request ID              |
 | `internal/utils/*`          | 业务工具       | 响应封装、错误码、分页                                       |
+| `pkg/jwt/*`                 | JWT 组件       | access/refresh 生成、解析、类型校验、刷新                    |
+| `pkg/snowflake/*`           | ID 组件        | 雪花算法 ID 生成、拆解                                       |
 
 **依赖方向：**
 
 ```text
-cmd → cli → app → api/v1 → controller → service → repository → model
-              ↘ middleware, utils
+cmd → app → api/v1 → controller → service → repository → model
+      ↘ middleware, utils, pkg
 ```
 
 **DTO：** 请求/响应结构体统一放在 `controller/dto/` 子包下，不入 `model`。
@@ -267,10 +285,20 @@ cmd → cli → app → api/v1 → controller → service → repository → mod
 启动示例：
 
 ```bash
-go run ./cmd/tieba server --config=configs/config.yaml
-./tieba server --config=configs/config.yaml --port=8080
-./tieba --help
+go run ./cmd/clanchan server --config=configs/config.yaml
+./clanchan server --config=configs/config.yaml --port=8080
+./clanchan --help
 ```
+
+运行时信号约定：
+
+| 信号 | 行为 |
+| ---- | ---- |
+| `SIGHUP` | 基于 `github.com/fvbock/endless` fork 新进程，旧进程停止接收新连接并等待存量请求完成 |
+| `SIGINT` / `SIGTERM` | 优雅停止 HTTP 服务，停止接收新连接并等待正在处理的请求完成 |
+| `SIGUSR2` | endless hammer time，强制结束仍未退出的旧进程 |
+
+`server.shutdown_timeout` 同时作为 endless 的 `DefaultHammerTime`，用于限制旧进程在热重启/停止时等待存量连接的最长时间。由于 Windows 缺少 endless 所依赖的 Unix 信号语义，Windows 构建保留标准库 `http.Server.Shutdown` 作为开发环境 fallback。
 
 ### 6.2 配置文件结构
 
@@ -289,7 +317,7 @@ mysql:
   password: ""
   host: "127.0.0.1"
   port: "3306"
-  db: "tieba"
+  db: "clanchan"
   max_open: 100
   max_idle: 10
   conn_max_lifetime: 1h
@@ -304,6 +332,7 @@ redis:
 
 jwt:
   secret: "change-me-in-production"
+  issuer: "clanchan"
   access_expire: 30m
   refresh_expire: 168h
 
@@ -313,12 +342,14 @@ log:
     enabled: true
   file:
     enabled: true
-    path: logs/tieba.log
+    path: logs/clanchan.log
     max_size_mb: 100
     max_backups: 30
     max_age_days: 30
     compress: true
 ```
+
+配置由 Viper 按“默认值 → YAML 文件 → 环境变量”的优先级加载。环境变量统一使用 `CLANCHAN_` 前缀，嵌套 key 用下划线连接，例如 `jwt.secret` 对应 `CLANCHAN_JWT_SECRET`，`mysql.max_open` 对应 `CLANCHAN_MYSQL_MAX_OPEN`。
 
 敏感配置（`jwt.secret`、数据库密码）生产环境通过环境变量注入，不提交仓库。
 
@@ -341,7 +372,7 @@ log:
 
 | 配置项         | 默认值           | 含义                         |
 | -------------- | ---------------- | ---------------------------- |
-| `path`         | `logs/tieba.log` | 当前写入文件                 |
+| `path`         | `logs/clanchan.log` | 当前写入文件              |
 | `max_size_mb`  | 100              | 单文件超过该大小（MB）则轮转 |
 | `max_backups`  | 30               | 最多保留的历史文件个数       |
 | `max_age_days` | 30               | 超过该天数的文件删除         |
@@ -362,14 +393,14 @@ time=2026-05-19 15:04:05 level=INFO msg=request request_id=abc method=GET path=/
 ### 7.4 实现要点
 
 ```
-internal/app/initializer/
-├── logger.go          # InitLogger(cfg) *slog.Logger；slog.SetDefault
-└── logger_multi.go    # multiHandler：Enabled/Handle/WithAttrs/WithGroup 双路转发
+internal/infra/logger/
+├── logger.go          # New(cfg) *slog.Logger；slog.SetDefault
+└── multi.go           # multiHandler：Enabled/Handle/WithAttrs/WithGroup 双路转发
 ```
 
 初始化顺序（由 `internal/app/bootstrap.go` 调用）：
 
-1. `config.Load()` 解析配置  
+1. `config.Load(configPath, portOverride)` 解析配置并应用 `--port` 覆盖  
 2. 解析 `log.level`  
 3. `file.enabled` → lumberjack + `JSONHandler`  
 4. `console.enabled` → `TextHandler` → stdout  
@@ -393,14 +424,14 @@ Gin 访问日志中间件使用 `slog.Default()`，保证 request 日志进入�
 
 ### 7.6 日志采集与运维
 
-- **采集**：由运维侧 tail `logs/tieba.log`（及 `.gz` 历史）至 ELK / Loki / 云日志等；应用不内置采集 agent。  
+- **采集**：由运维侧 tail `logs/clanchan.log`（及 `.gz` 历史）至 ELK / Loki / 云日志等；应用不内置采集 agent。  
 - **控制台**：仅用于人机查看，通常不进入采集管道。  
 - **目录**：`logs/` 加入 `.gitignore`；进程需对目录有写权限。  
 - **监控**：关注磁盘使用率；依赖 `max_backups`、`max_age_days`、`compress` 控制增长。  
 
 ### 7.7 二期可选
 
-- 独立 `logs/tieba-error.log`，仅记录 `level >= WARN`  
+- 独立 `logs/clanchan-error.log`，仅记录 `level >= WARN`  
 - K8s 部署时增加「仅 stdout」模式（与当前 VM 写文件模式二选一或并存）  
 
 ---
@@ -718,7 +749,7 @@ score = like_count * 3 + reply_count * 2 + view_count * 0.1 - hours_since_post *
 | RequestID                   | 生成 `request_id` 写入 context |
 | Logger                      | 访问日志（slog，双输出）       |
 | CORS                        | 跨域配置                       |
-| AuthRequired / AuthOptional | JWT 解析与注入 user_id         |
+| AuthRequired / AuthOptional | 解析 access token 并注入 user_id、user_role 与 claims |
 
 权限规则摘要：
 
@@ -747,6 +778,6 @@ score = like_count * 3 + reply_count * 2 + view_count * 0.1 - hours_since_post *
                         → Redis
 ```
 
-- 日志：进程写 `logs/tieba.log`，运维配置采集与保留策略。  
+- 日志：进程写 `logs/clanchan.log`，运维配置采集与保留策略。  
 - 配置：生产通过环境变量覆盖 `jwt.secret`、MySQL DSN 等。  
 - 后续 Docker Compose：`app` + `mysql` + `redis` 三容器。

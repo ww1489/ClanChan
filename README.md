@@ -18,10 +18,12 @@ ClanChan 是一个仿百度贴吧的兴趣社区论坛后端项目，使用 Go +
 - Go 1.26.3
 - Gin
 - Cobra
+- Viper
 - MySQL 8
 - Redis 7
 - sqlx
 - JWT
+- Snowflake
 - slog
 
 ## 设计约定
@@ -29,17 +31,15 @@ ClanChan 是一个仿百度贴吧的兴趣社区论坛后端项目，使用 Go +
 项目采用模块化单体架构，核心依赖方向：
 
 ```text
-cmd -> cli -> app -> controller -> service -> repository -> model
+cmd -> app -> api -> controller -> service -> repository -> model
 ```
 
 实现阶段以 [docs/design.md](docs/design.md) 为准；如需调整业务规则、接口或架构，请先更新设计文档。
 
 ## 启动方式
 
-设计文档约定的启动命令如下，待代码实现后可用：
-
 ```bash
-go run ./cmd/tieba server --config=configs/config.yaml
+go run ./cmd/clanchan server --config=configs/config.yaml
 ```
 
 生产环境中的数据库密码、JWT 密钥等敏感配置应通过环境变量注入，不提交到仓库。

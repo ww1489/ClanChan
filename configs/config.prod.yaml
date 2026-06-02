@@ -1,0 +1,28 @@
+server:
+  port: 8080
+  mode: release
+
+mysql:
+  user: clanchan
+  password: ""
+  host: 127.0.0.1
+  port: "3306"
+  db: clanchan
+
+redis:
+  addr: 127.0.0.1
+  port: "6379"
+  password: ""
+  db: 0
+
+jwt:
+  secret: change-me-with-env
+  issuer: clanchan
+
+log:
+  level: info
+  console:
+    enabled: true
+  file:
+    enabled: true
+    path: logs/clanchan.log
