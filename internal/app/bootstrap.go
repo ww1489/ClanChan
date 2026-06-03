@@ -7,16 +7,16 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	v1 "github.com/ww1489/ClanChan/internal/api/v1"
-	appconfig "github.com/ww1489/ClanChan/internal/config"
-	applogger "github.com/ww1489/ClanChan/internal/infra/logger"
-	inframysql "github.com/ww1489/ClanChan/internal/infra/mysql"
-	infraredis "github.com/ww1489/ClanChan/internal/infra/redis"
-	corsmw "github.com/ww1489/ClanChan/internal/middleware/cors"
-	loggingmw "github.com/ww1489/ClanChan/internal/middleware/logging"
-	recoverymw "github.com/ww1489/ClanChan/internal/middleware/recovery"
-	requestidmw "github.com/ww1489/ClanChan/internal/middleware/requestid"
-	appjwt "github.com/ww1489/ClanChan/pkg/jwt"
+	v1 "github.com/example/go-web-template/internal/api/v1"
+	appconfig "github.com/example/go-web-template/internal/config"
+	applogger "github.com/example/go-web-template/internal/infra/logger"
+	inframysql "github.com/example/go-web-template/internal/infra/mysql"
+	infraredis "github.com/example/go-web-template/internal/infra/redis"
+	corsmw "github.com/example/go-web-template/internal/middleware/cors"
+	loggingmw "github.com/example/go-web-template/internal/middleware/logging"
+	recoverymw "github.com/example/go-web-template/internal/middleware/recovery"
+	requestidmw "github.com/example/go-web-template/internal/middleware/requestid"
+	appjwt "github.com/example/go-web-template/pkg/jwt"
 )
 
 type StartOptions struct {

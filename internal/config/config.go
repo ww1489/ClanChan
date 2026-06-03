@@ -12,7 +12,16 @@ import (
 	"github.com/spf13/viper"
 )
 
-const defaultConfigPath = "configs/config.yaml"
+const (
+	// AppName, AppDisplayName, and EnvPrefix are template identity constants
+	// rewritten by init-template scripts. Runtime values are still resolved in Load.
+	AppName        = "webapp"
+	AppDisplayName = "Go Web Template"
+	AppVersion     = "dev"
+	EnvPrefix      = "WEBAPP"
+
+	defaultConfigPath = "configs/config.yaml"
+)
 
 type Config struct {
 	Server ServerConfig `yaml:"server"`
@@ -21,6 +30,7 @@ type Config struct {
 	Redis  RedisConfig  `yaml:"redis"`
 	JWT    JWTConfig    `yaml:"jwt"`
 	Log    LogConfig    `yaml:"log"`
+	Docs   DocsConfig   `yaml:"docs"`
 }
 
 type ServerConfig struct {
@@ -97,6 +107,10 @@ type FileLogConfig struct {
 	Compress   bool   `yaml:"compress"`
 }
 
+type DocsConfig struct {
+	SwaggerEnabled bool `yaml:"swagger_enabled"`
+}
+
 func Load(path string, portOverride int) (Config, error) {
 	v := newViper(Defaults())
 
@@ -123,6 +137,8 @@ func Load(path string, portOverride int) (Config, error) {
 }
 
 func Defaults() Config {
+	// Defaults are local fallbacks, not deployment policy. YAML, environment
+	// variables, and CLI overrides are layered on top by Load.
 	return Config{
 		Server: ServerConfig{
 			Port:              8080,
@@ -145,7 +161,7 @@ func Defaults() Config {
 			User:            "root",
 			Host:            "127.0.0.1",
 			Port:            "3306",
-			DB:              "clanchan",
+			DB:              AppName,
 			Charset:         "utf8mb4",
 			ParseTime:       true,
 			Loc:             "Local",
@@ -167,7 +183,7 @@ func Defaults() Config {
 		},
 		JWT: JWTConfig{
 			Secret:        "change-me-in-production",
-			Issuer:        "clanchan",
+			Issuer:        AppName,
 			AccessExpire:  30 * time.Minute,
 			RefreshExpire: 168 * time.Hour,
 		},
@@ -178,12 +194,15 @@ func Defaults() Config {
 			},
 			File: FileLogConfig{
 				Enabled:    true,
-				Path:       "logs/clanchan.log",
+				Path:       "logs/" + AppName + ".log",
 				MaxSizeMB:  100,
 				MaxBackups: 30,
 				MaxAgeDays: 30,
 				Compress:   true,
 			},
+		},
+		Docs: DocsConfig{
+			SwaggerEnabled: true,
 		},
 	}
 }
@@ -191,7 +210,7 @@ func Defaults() Config {
 func newViper(defaults Config) *viper.Viper {
 	v := viper.New()
 	v.SetConfigType("yaml")
-	v.SetEnvPrefix("CLANCHAN")
+	v.SetEnvPrefix(EnvPrefix)
 	v.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
 	v.AutomaticEnv()
 
@@ -261,6 +280,8 @@ func setDefaults(v *viper.Viper, cfg Config) {
 	v.SetDefault("log.file.max_backups", cfg.Log.File.MaxBackups)
 	v.SetDefault("log.file.max_age_days", cfg.Log.File.MaxAgeDays)
 	v.SetDefault("log.file.compress", cfg.Log.File.Compress)
+
+	v.SetDefault("docs.swagger_enabled", cfg.Docs.SwaggerEnabled)
 }
 
 func isMissingDefaultConfig(path string, err error) bool {

@@ -13,7 +13,7 @@ import (
 	"syscall"
 	"time"
 
-	appconfig "github.com/ww1489/ClanChan/internal/config"
+	appconfig "github.com/example/go-web-template/internal/config"
 )
 
 // TODO: Keep this Windows fallback only for local testing.

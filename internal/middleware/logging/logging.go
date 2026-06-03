@@ -6,7 +6,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/ww1489/ClanChan/internal/middleware/requestid"
+	"github.com/example/go-web-template/internal/middleware/requestid"
 )
 
 func AccessLogger(logger *slog.Logger) gin.HandlerFunc {

@@ -8,11 +8,11 @@ import (
 	drivermysql "github.com/go-sql-driver/mysql"
 	"github.com/jmoiron/sqlx"
 
-	appconfig "github.com/ww1489/ClanChan/internal/config"
+	appconfig "github.com/example/go-web-template/internal/config"
 )
 
 func New(ctx context.Context, cfg appconfig.MySQLConfig) (*sqlx.DB, error) {
-	db, err := sqlx.Open("mysql", buildMySQLDSN(cfg))
+	db, err := sqlx.Open("mysql", DSN(cfg))
 	if err != nil {
 		return nil, err
 	}
@@ -27,6 +27,37 @@ func New(ctx context.Context, cfg appconfig.MySQLConfig) (*sqlx.DB, error) {
 		return nil, err
 	}
 	return db, nil
+}
+
+func DSN(cfg appconfig.MySQLConfig) string {
+	return buildMySQLDSN(cfg)
+}
+
+func MigrationURL(cfg appconfig.MySQLConfig) string {
+	return "mysql://" + buildMySQLDSN(cfg)
+}
+
+func WithinTx(ctx context.Context, db *sqlx.DB, fn func(*sqlx.Tx) error) (err error) {
+	tx, err := db.BeginTxx(ctx, nil)
+	if err != nil {
+		return err
+	}
+
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			_ = tx.Rollback()
+			panic(recovered)
+		}
+		if err != nil {
+			_ = tx.Rollback()
+		}
+	}()
+
+	if err = fn(tx); err != nil {
+		return err
+	}
+	err = tx.Commit()
+	return err
 }
 
 func buildMySQLDSN(cfg appconfig.MySQLConfig) string {

@@ -5,6 +5,8 @@ import (
 	"os"
 
 	"github.com/spf13/cobra"
+
+	appconfig "github.com/example/go-web-template/internal/config"
 )
 
 type rootOptions struct {
@@ -15,9 +17,9 @@ func execute() error {
 	opts := &rootOptions{}
 
 	rootCmd := &cobra.Command{
-		Use:   "clanchan",
-		Short: "ClanChan community backend",
-		Long:  "ClanChan community backend powered by Gin, MySQL, and Redis.",
+		Use:   appconfig.AppName,
+		Short: appconfig.AppDisplayName + " backend",
+		Long:  appconfig.AppDisplayName + " backend powered by Gin, MySQL, and Redis.",
 		Run: func(cmd *cobra.Command, args []string) {
 			_ = cmd.Help()
 		},
@@ -32,6 +34,7 @@ func execute() error {
 		"config file path",
 	)
 	rootCmd.AddCommand(newServerCommand(opts))
+	rootCmd.AddCommand(newMigrateCommand(opts))
 
 	if err := rootCmd.Execute(); err != nil {
 		fmt.Fprintln(os.Stderr, err)

@@ -1,4 +1,4 @@
-server:
+﻿server:
   port: 8080
   mode: debug
   read_header_timeout: 5s
@@ -33,7 +33,7 @@ mysql:
   password: ""
   host: 127.0.0.1
   port: "3306"
-  db: clanchan
+  db: webapp
   charset: utf8mb4
   parse_time: true
   loc: Local
@@ -56,7 +56,7 @@ redis:
 
 jwt:
   secret: change-me-in-production
-  issuer: clanchan
+  issuer: webapp
   access_expire: 30m
   refresh_expire: 168h
 
@@ -66,8 +66,11 @@ log:
     enabled: true
   file:
     enabled: true
-    path: logs/clanchan.log
+    path: logs/webapp.log
     max_size_mb: 100
     max_backups: 30
     max_age_days: 30
     compress: true
+
+docs:
+  swagger_enabled: true

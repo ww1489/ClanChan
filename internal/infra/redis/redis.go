@@ -6,7 +6,7 @@ import (
 
 	goredis "github.com/redis/go-redis/v9"
 
-	appconfig "github.com/ww1489/ClanChan/internal/config"
+	appconfig "github.com/example/go-web-template/internal/config"
 )
 
 func New(ctx context.Context, cfg appconfig.RedisConfig) (*goredis.Client, error) {

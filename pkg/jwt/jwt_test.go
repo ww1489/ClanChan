@@ -94,7 +94,7 @@ func TestManagerRejectsInvalidGenerateInputs(t *testing.T) {
 func testManager() *Manager {
 	manager := New(Config{
 		Secret:        "unit-test-secret",
-		Issuer:        "clanchan-test",
+		Issuer:        "webapp-test",
 		AccessExpire:  time.Minute,
 		RefreshExpire: time.Hour,
 	})

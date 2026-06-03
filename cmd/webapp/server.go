@@ -5,7 +5,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/ww1489/ClanChan/internal/app"
+	"github.com/example/go-web-template/internal/app"
 )
 
 func newServerCommand(rootOpts *rootOptions) *cobra.Command {

@@ -6,8 +6,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/ww1489/ClanChan/internal/utils"
-	appjwt "github.com/ww1489/ClanChan/pkg/jwt"
+	"github.com/example/go-web-template/internal/utils"
+	appjwt "github.com/example/go-web-template/pkg/jwt"
 )
 
 const (
@@ -53,6 +53,33 @@ func Optional(tokenManager *appjwt.Manager) gin.HandlerFunc {
 		}
 		c.Next()
 	}
+}
+
+func UserID(c *gin.Context) (int64, bool) {
+	value, ok := c.Get(UserIDKey)
+	if !ok {
+		return 0, false
+	}
+	userID, ok := value.(int64)
+	return userID, ok
+}
+
+func UserRole(c *gin.Context) (int, bool) {
+	value, ok := c.Get(UserRoleKey)
+	if !ok {
+		return 0, false
+	}
+	role, ok := value.(int)
+	return role, ok
+}
+
+func Claims(c *gin.Context) (*appjwt.Claims, bool) {
+	value, ok := c.Get(TokenClaimsKey)
+	if !ok {
+		return nil, false
+	}
+	claims, ok := value.(*appjwt.Claims)
+	return claims, ok
 }
 
 func bearerToken(header string) string {

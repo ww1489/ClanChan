@@ -55,7 +55,7 @@ type TokenPair struct {
 func New(cfg Config) *Manager {
 	issuer := cfg.Issuer
 	if issuer == "" {
-		issuer = "clanchan"
+		issuer = "app"
 	}
 
 	return &Manager{

@@ -4,15 +4,21 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	swaggerFiles "github.com/swaggo/files"
+	ginSwagger "github.com/swaggo/gin-swagger"
 
-	appconfig "github.com/ww1489/ClanChan/internal/config"
-	"github.com/ww1489/ClanChan/internal/controller"
+	_ "github.com/example/go-web-template/docs"
+	appconfig "github.com/example/go-web-template/internal/config"
+	"github.com/example/go-web-template/internal/controller"
 )
 
 func SetupRoutes(router *gin.Engine, runtimeConfig appconfig.RuntimeConfig) {
 	healthController := controller.NewHealthController(runtimeConfig.MySQL, runtimeConfig.Redis)
 
 	router.GET("/health", healthController.Check)
+	if runtimeConfig.Config.Docs.SwaggerEnabled {
+		router.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
+	}
 
 	api := router.Group("/api/v1")
 	{
@@ -24,8 +30,9 @@ func SetupRoutes(router *gin.Engine, runtimeConfig appconfig.RuntimeConfig) {
 				"code":    0,
 				"message": "ok",
 				"data": gin.H{
-					"name":    "clanchan",
-					"version": "v1",
+					"name":         appconfig.AppName,
+					"display_name": appconfig.AppDisplayName,
+					"version":      appconfig.AppVersion,
 				},
 			})
 		})

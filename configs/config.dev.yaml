@@ -1,4 +1,4 @@
-server:
+﻿server:
   port: 8080
   mode: debug
 
@@ -7,7 +7,7 @@ mysql:
   password: ""
   host: 127.0.0.1
   port: "3306"
-  db: clanchan
+  db: webapp
 
 redis:
   addr: 127.0.0.1
@@ -17,7 +17,7 @@ redis:
 
 jwt:
   secret: dev-only-change-me
-  issuer: clanchan
+  issuer: webapp
 
 log:
   level: debug
@@ -25,4 +25,7 @@ log:
     enabled: true
   file:
     enabled: true
-    path: logs/clanchan-dev.log
+    path: logs/webapp-dev.log
+
+docs:
+  swagger_enabled: true

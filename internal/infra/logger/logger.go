@@ -11,7 +11,7 @@ import (
 
 	"gopkg.in/natefinch/lumberjack.v2"
 
-	appconfig "github.com/ww1489/ClanChan/internal/config"
+	appconfig "github.com/example/go-web-template/internal/config"
 )
 
 func New(cfg appconfig.LogConfig) (*slog.Logger, func(), error) {

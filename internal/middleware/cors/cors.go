@@ -4,7 +4,7 @@ import (
 	gincors "github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 
-	appconfig "github.com/ww1489/ClanChan/internal/config"
+	appconfig "github.com/example/go-web-template/internal/config"
 )
 
 func New(cfg appconfig.CORSConfig) gin.HandlerFunc {

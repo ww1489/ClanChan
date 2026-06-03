@@ -6,8 +6,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/ww1489/ClanChan/internal/middleware/requestid"
-	"github.com/ww1489/ClanChan/internal/utils"
+	"github.com/example/go-web-template/internal/middleware/requestid"
+	"github.com/example/go-web-template/internal/utils"
 )
 
 func New(logger *slog.Logger) gin.HandlerFunc {

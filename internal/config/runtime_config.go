@@ -6,7 +6,7 @@ import (
 	"github.com/jmoiron/sqlx"
 	"github.com/redis/go-redis/v9"
 
-	appjwt "github.com/ww1489/ClanChan/pkg/jwt"
+	appjwt "github.com/example/go-web-template/pkg/jwt"
 )
 
 type RuntimeConfig struct {

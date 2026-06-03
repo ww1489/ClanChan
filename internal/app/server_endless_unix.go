@@ -15,7 +15,7 @@ import (
 
 	"github.com/fvbock/endless"
 
-	appconfig "github.com/ww1489/ClanChan/internal/config"
+	appconfig "github.com/example/go-web-template/internal/config"
 )
 
 func runHTTPServer(ctx context.Context, logger *slog.Logger, cfg appconfig.ServerConfig, handler http.Handler) error {

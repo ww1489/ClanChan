@@ -8,7 +8,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	appjwt "github.com/ww1489/ClanChan/pkg/jwt"
+	appjwt "github.com/example/go-web-template/pkg/jwt"
 )
 
 func TestRequiredRejectsMissingToken(t *testing.T) {
@@ -80,7 +80,7 @@ func TestOptionalIgnoresInvalidToken(t *testing.T) {
 func testTokenManager() *appjwt.Manager {
 	manager := appjwt.New(appjwt.Config{
 		Secret:        "middleware-test-secret",
-		Issuer:        "clanchan-test",
+		Issuer:        "webapp-test",
 		AccessExpire:  time.Minute,
 		RefreshExpire: time.Hour,
 	})

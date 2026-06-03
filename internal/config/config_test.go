@@ -50,9 +50,10 @@ log:
 		t.Fatalf("write temp config: %v", err)
 	}
 
-	t.Setenv("CLANCHAN_SERVER_PORT", "7070")
-	t.Setenv("CLANCHAN_CORS_ALLOWED_ORIGINS", "https://a.example,https://b.example")
-	t.Setenv("CLANCHAN_JWT_ACCESS_EXPIRE", "45m")
+	t.Setenv("WEBAPP_SERVER_PORT", "7070")
+	t.Setenv("WEBAPP_CORS_ALLOWED_ORIGINS", "https://a.example,https://b.example")
+	t.Setenv("WEBAPP_MYSQL_DB", "env_db")
+	t.Setenv("WEBAPP_JWT_ACCESS_EXPIRE", "45m")
 
 	cfg, err := Load(configPath, 0)
 	if err != nil {
@@ -67,6 +68,9 @@ log:
 	}
 	if cfg.MySQL.User != "file-user" || cfg.MySQL.Host != "db.internal" {
 		t.Fatalf("expected mysql config from file, got user=%s host=%s", cfg.MySQL.User, cfg.MySQL.Host)
+	}
+	if cfg.MySQL.DB != "env_db" {
+		t.Fatalf("expected mysql db from env, got %s", cfg.MySQL.DB)
 	}
 	if cfg.JWT.AccessExpire != 45*time.Minute {
 		t.Fatalf("expected env duration override, got %s", cfg.JWT.AccessExpire)
@@ -106,7 +110,7 @@ log:
 	if err := os.WriteFile(configPath, content, 0o600); err != nil {
 		t.Fatalf("write temp config: %v", err)
 	}
-	t.Setenv("CLANCHAN_SERVER_PORT", "7070")
+	t.Setenv("WEBAPP_SERVER_PORT", "7070")
 
 	cfg, err := Load(configPath, 6060)
 	if err != nil {
